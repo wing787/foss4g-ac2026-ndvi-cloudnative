@@ -1,0 +1,28 @@
+# 入力データ・キャッシュ（衛星データはリポジトリに入れない）
+data/*
+!data/.gitkeep
+*.zip
+*.SAFE/
+
+# 大きい中間ラスタ（results/ には小さい集計結果だけを置く）
+*.tif
+*.tiff
+*.vrt
+
+# 環境
+.pixi/
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Qiita CLI を入れた場合
+node_modules/
+.remote/
+
+# エディタ / OS
+.obsidian/
+.vscode/
+.DS_Store
