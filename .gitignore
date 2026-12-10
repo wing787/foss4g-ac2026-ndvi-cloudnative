@@ -18,9 +18,10 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 
-# Qiita CLI を入れた場合
+# 記事原稿はリポジトリ外で管理する（誤コミット防止）
+public/
+qiita.config.json
 node_modules/
-.remote/
 
 # エディタ / OS
 .obsidian/

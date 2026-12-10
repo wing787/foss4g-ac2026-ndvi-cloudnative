@@ -48,10 +48,9 @@ pixi install
 pixi run versions
 ```
 
-## 記事の下書き
+## 記事の原稿
 
-Qiita CLI を使う場合は、このリポジトリで `npx qiita init` を実行し、記事は `public/` に置きます。
-`public/`・`qiita.config.json`・`.github/workflows/` は Qiita CLI 用に空けてあります。
+記事の原稿はこのリポジトリには置きません（別の場所で管理しています）。ここには検証用のコードと結果だけを置きます。
 
 ## データの出典
 
