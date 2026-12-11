@@ -23,8 +23,12 @@ mkdir -p "$GDALG_DIR" "$ZONAL_DIR"
 export GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR
 
 # 1. 森林を 1 フィーチャに（重なりがあっても、ラスタ化すれば各画素は 1 回だけ数える）
+#    2023 年版の GeoJSON は座標が EPSG:32654 なのに crs メンバーが無い（= WGS84 と解釈される）ので、
+#    再投影せずに CRS だけ付け直す
+FOREST_CRS="${FOREST_CRS:-EPSG:32654}"
 if [ ! -f "$ZONE" ] || [ "$FOREST" -nt "$ZONE" ]; then
-  gdal vector combine --overwrite "$FOREST" "$ZONE" --output-layer forest
+  gdal vector pipeline read "$FOREST" ! edit --crs "$FOREST_CRS" ! combine \
+    ! write --overwrite --output-layer forest "$ZONE"
 fi
 
 for d in "${DATES[@]}"; do

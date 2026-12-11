@@ -2,7 +2,7 @@
 
 2023 年版は Copernicus の jp2（オフセット未適用の DN）を使った。今回の入力は 2 通り:
 - ``--source cog``: Earth Search の COG（オフセット適用済み）を読み、DN に +1000 を戻して再現する
-- ``--source jp2 --safe-zip PATH``: 2023 年に使った SAFE.zip の jp2 をそのまま読む（1 日分の検算用）
+- ``--source jp2``: 2023 年に使った SAFE.zip（data/2023/）の jp2 をそのまま読む
 
 どちらも 2023 年版と同じ処理をする: 森林ポリゴンで画素中心マスク（rasterio.mask の既定と同じ）、
 外側と欠損は 0、``stats_2023``（max/min は 0 を含む、mean は 0 以外）。
@@ -58,17 +58,16 @@ def jp2_paths(safe_zip: Path) -> tuple[str, str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--forest", type=Path,
-                    default=SETTINGS.data_dir / "2023" / "re_only_MainLand_a001130020160207.geojson")
+                    default=SETTINGS.data_dir / "forest_zone.fgb",
+                    help="ndvi_pipeline.sh が作る森林ゾーン（CRS 付き）")
     ap.add_argument("--source", choices=["cog", "jp2"], default="cog")
-    ap.add_argument("--safe-zip", type=Path)
+    ap.add_argument("--safe-dir", type=Path, default=SETTINGS.data_dir / "2023")
     ap.add_argument("--date", help="1 日だけ計算する（YYYY-MM-DD）")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()
 
     with (SETTINGS.results_dir / "scenes.csv").open() as f:
         scenes = [r for r in csv.DictReader(f) if not a.date or r["date"] == a.date]
-    if a.source == "jp2" and (not a.safe_zip or len(scenes) != 1):
-        ap.error("--source jp2 には --safe-zip と --date が要る")
     out = a.out or SETTINGS.results_dir / f"old_method_{a.source}.csv"
 
     rows = []
@@ -76,7 +75,8 @@ def main() -> None:
         if a.source == "cog":
             red_p, nir_p = f"/vsicurl/{s['red']}", f"/vsicurl/{s['nir']}"
         else:
-            red_p, nir_p = jp2_paths(a.safe_zip)
+            ymd = s["date"].replace("-", "")
+            red_p, nir_p = jp2_paths(next(a.safe_dir.glob(f"*_MSIL2A_{ymd}T*.SAFE.zip")))
         mask, win = forest_mask(a.forest, gdal.Open(red_p))
         red = read_window(red_p, win)
         nir = read_window(nir_p, win)
