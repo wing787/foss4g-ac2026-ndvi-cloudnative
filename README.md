@@ -26,18 +26,18 @@ STAC で選び COG を必要な部分だけ読む形に作り直し、次の 2 �
 
 | ツール | 想定バージョン | 入れ方 |
 |---|---|---|
-| GDAL | 3.13.x | pixi（conda-forge） |
-| GeoPandas | 1.2.x | pixi（conda-forge） |
-| libarrow / pyarrow | 21 以上 | pixi（conda-forge） |
-| QGIS | 4.4 | 公式インストーラ（pixi の環境とは別） |
+| GDAL | 3.13.3 | pixi（conda-forge） |
+| GeoPandas | 1.2.1 | pixi（conda-forge） |
+| libarrow / pyarrow | 26.0.1（21 以上が必要） | pixi（conda-forge） |
+| QGIS | 4.4.0（同梱 GDAL 3.13.3） | 公式インストーラ（macOS、pixi の環境とは別） |
 
-実際に使ったバージョンは、計測後にここへ書きます（`pixi run versions` の出力と、QGIS の「QGIS について」）。
+上の表は検証に使っている版です（`pixi run versions` の出力と、QGIS の「QGIS について」で確認、2026-12-11）。OS は macOS（Apple Silicon）。
 
 **なぜ pixi か**: GDAL 3.13 の CLI（`gdal pipeline` など）と Parquet ドライバは PyPI の wheel では揃わないため、conda-forge から入れる必要があります。
 pixi は conda-forge のパッケージをプロジェクト単位で入れ、`pixi.lock` で版を固定できるので、uv と同じ感覚で再現環境を共有できます。
 
 **QGIS を別にする理由**: QGIS は自分の GDAL を同梱しています。記事では「QGIS が同梱する GDAL」で動くかを見たいので、
-pixi の環境には入れません。QGIS 側の GDAL が 3.13 以上か（COG 書き出しオプションの前提）は、QGIS の「QGIS について」で確認します。
+pixi の環境には入れません。QGIS 4.4.0 が同梱する GDAL は 3.13.3 で、COG 書き出しオプションの前提（3.13 以上）を満たしています。pixi 側と同じ版なので、CLI と QGIS の結果の差は GDAL の版の違いでは説明できません。
 
 ## 再現手順
 
