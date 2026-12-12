@@ -13,6 +13,12 @@
 | `ndvi_logic.py` | 4 | （ロジック）2023 年版と今回の版の NDVI・統計、オフセットの戻し | - |
 | `compare_results.py` | 4, 5.1 | 旧版（jp2）と新版（GeoParquet）の月別統計を並べる。COG での再現と Python 計算の検算列つき。2023 年の SAFE.zip のサイズも記録 | `results/compare_old_new.csv`, `results/old_download_sizes.csv` |
 | `measure_all.sh` | 5.1 | 9 日分の zonal-stats を `measure_network.py` で各 3 回計測 | `results/network.csv` |
+| `measure_settings.sh` | 5.4 | GDAL の設定を 1 つずつ変えて 7/26 の zonal-stats を計測（全設定を 1 周ずつ、3 周） | `results/network_settings.csv`, `results/network_settings_pair.csv`（基準と NUM_THREADS だけを交互に 4 回） |
+| `qgis_python.sh` | 4.3, 6 | QGIS.app 同梱の Python で PyQGIS を画面なしで動かす（macOS） | - |
+| `qgis_network.py` | 6 | QGIS の STAC 機能が作る URI で B04/B08 を開き、全体 → 森林 → 5km 四方と描画したときの通信を数える。`.gdalg.json` も同様 | `results/qgis_network.csv` |
+| `qgis_as_geopandas.py`, `cross_check.py` | 4.3 | GDAL / `read_parquet(URL)` / `as_geopandas()` の 3 経路で同じ値が読めるか | `results/cross_check.csv` |
+| `parquet_matrix.sh`, `parquet_read_check.py` | 3 末 | GeoParquet の書き方 5 通り × リーダー 4 つ | `results/parquet_matrix.csv` |
+| `range_server.py` | 4.3 | Range 対応のローカル HTTP サーバー（リクエストの観察用） | 標準出力 |
 | `checks/cog_vs_jp2.py` | 4 | 検算: COG の DN が jp2 の DN − 1000 になっているか | 標準出力 |
 | `measure_network.py` | 5, 6 | 任意の GDAL コマンドを `CPL_VSIL_SHOW_NETWORK_STATS=YES` で繰り返し実行し、HEAD/GET 回数・バイト・時間を記録 | `results/network.csv` |
 | `netstats.py` | 5 | （ロジック）GDAL の通信統計 JSON の解析 | - |

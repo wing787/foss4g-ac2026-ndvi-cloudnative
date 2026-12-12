@@ -38,22 +38,28 @@ for d in "${DATES[@]}"; do
   g="$GDALG_DIR/ndvi_${d}.gdalg.json"
 
   # 2. NDVI。入力の nodata（0）は --propagate-nodata で出力の NaN にする。
-  #    Earth Search の DN はオフセット適用済み（earthsearch:boa_offset_applied=true）なので、そのまま使える
+  #    Earth Search の DN はオフセット適用済み（earthsearch:boa_offset_applied=true）なので、そのまま使える。
+  #    式は muparser の "(N - R) / (N + R)" ではなく、GDAL 組み込みの norm_diff（(1つ目-2つ目)/(1つ目+2つ目)）で書く。
+  #    QGIS 4.4.0 の macOS 公式版が同梱する GDAL は muparser なしのビルドで、muparser の式の .gdalg.json を開けないため
   gdal raster calc --overwrite -f GDALG \
-    -i "R=/vsicurl/$red" -i "N=/vsicurl/$nir" \
-    --calc "(N - R) / (N + R)" --ot Float32 --nodata nan --propagate-nodata \
-    "$g"
+    -i "N=/vsicurl/$nir" -i "R=/vsicurl/$red" \
+    --dialect builtin --flatten --calc norm_diff \
+    --ot Float32 --nodata nan --propagate-nodata "$g"
 
   # 3. zonal-stats。--pixels default は画素中心（2023 年版の rasterio.mask と同じ）
   gdal raster zonal-stats --overwrite -q \
     -i "$g" --zones "$ZONE" --pixels default \
-    --stat mean --stat min --stat max --stat count \
+    --stat mean --stat min --stat max --stat count --include-geom \
     "$ZONAL_DIR/${d}.parquet"
   echo "done $d"
 done
 
-# 4. まとめる。森林のジオメトリは 9 日分で同じなので、ここでは持たない（形状は data/forest_zone.fgb）。
-gdal vector concat --overwrite --mode single --output-layer ndvi_forest \
-  --source-layer-field-name date --source-layer-field-content '{LAYER_NAME}' \
-  $(printf "$ZONAL_DIR/%s.parquet " "${DATES[@]}") "$OUT"
-gdal vector info --summary "$OUT" || true
+# 4. まとめる。集計は元のポリゴンで済んでいるので、添えるジオメトリは 1 画素（10m）で簡略化して小さくする。
+#    combine の結果は GeometryCollection なので、QGIS で扱いやすい MultiPolygon にする
+gdal vector pipeline -q concat --mode single \
+    --source-layer-field-name date --source-layer-field-content '{LAYER_NAME}' \
+    $(printf "$ZONAL_DIR/%s.parquet " "${DATES[@]}") \
+  ! simplify --tolerance 10 \
+  ! set-geom-type --geometry-type MULTIPOLYGON \
+  ! write --overwrite --lco COMPRESSION=ZSTD "$OUT"
+gdal vector info --summary "$OUT"
