@@ -23,8 +23,8 @@ BOA_ADD_OFFSET = 1000
 def emulate_raw_dn(dn_offset_applied: npt.NDArray[np.integer], offset: int = BOA_ADD_OFFSET) -> npt.NDArray[np.int64]:
     """オフセット適用済みの DN（Earth Search）を、オフセット未適用の DN（元の jp2）に戻す。
 
-    0（nodata）は 0 のまま。Earth Search が負の反射率を 0 に丸めている場合、
-    元の DN（1〜999）は復元できない。その画素は nodata 扱いになり、2023 年版とは一致しない。
+    0（nodata）は 0 のまま。Earth Search は反射率 0 以下の画素（元の DN 1〜1000）を 1 に
+    丸めている（checks/cog_vs_jp2.py で確認）ので、その画素の元の DN は復元できず 1001 になる。
     """
     dn = dn_offset_applied.astype(np.int64)
     return np.where(dn > 0, dn + offset, 0)

@@ -18,8 +18,9 @@
 | `qgis_network.py` | 6 | QGIS の STAC 機能が作る URI で B04/B08 を開き、全体 → 森林 → 5km 四方と描画したときの通信を数える。`.gdalg.json` も同様 | `results/qgis_network.csv` |
 | `qgis_as_geopandas.py`, `cross_check.py` | 4.3 | GDAL / `read_parquet(URL)` / `as_geopandas()` の 3 経路で同じ値が読めるか | `results/cross_check.csv` |
 | `parquet_matrix.sh`, `parquet_read_check.py` | 3 末 | GeoParquet の書き方 5 通り × リーダー 4 つ | `results/parquet_matrix.csv` |
+| `build_report.py`, `report_template.html` | - | `results/` の計測値を読み、1 ファイルで完結する HTML レポートを作る | `results/report.html` |
 | `range_server.py` | 4.3 | Range 対応のローカル HTTP サーバー（リクエストの観察用） | 標準出力 |
-| `checks/cog_vs_jp2.py` | 4 | 検算: COG の DN が jp2 の DN − 1000 になっているか | 標準出力 |
+| `checks/cog_vs_jp2.py` | 4 | 検算: 森林の全画素で、COG の DN = jp2 の DN − 1000 か。反射率 0 以下の画素が COG でどの値になるかも数える | `results/cog_vs_jp2.csv` |
 | `measure_network.py` | 5, 6 | 任意の GDAL コマンドを `CPL_VSIL_SHOW_NETWORK_STATS=YES` で繰り返し実行し、HEAD/GET 回数・バイト・時間を記録 | `results/network.csv` |
 | `netstats.py` | 5 | （ロジック）GDAL の通信統計 JSON の解析 | - |
 | `cog_predictor.sh` | 5.3 | 多摩の範囲を切り出し、圧縮方式 × PREDICTOR の有無で COG の容量を比べる | `results/cog_predictor.csv` |
