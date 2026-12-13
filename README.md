@@ -37,16 +37,26 @@ STAC で選び COG を必要な部分だけ読む形に作り直し、次の 2 �
 pixi は conda-forge のパッケージをプロジェクト単位で入れ、`pixi.lock` で版を固定できるので、uv と同じ感覚で再現環境を共有できます。
 
 **QGIS を別にする理由**: QGIS は自分の GDAL を同梱しています。記事では「QGIS が同梱する GDAL」で動くかを見たいので、
-pixi の環境には入れません。QGIS 4.4.0 が同梱する GDAL は 3.13.3 で、COG 書き出しオプションの前提（3.13 以上）を満たしています。pixi 側と同じ版なので、CLI と QGIS の結果の差は GDAL の版の違いでは説明できません。
+pixi の環境には入れません。QGIS 4.4.0 が同梱する GDAL は 3.13.3 で、COG 書き出しオプションの前提（3.13 以上）を満たしています。版は pixi 側と同じですが、ビルドは違います。QGIS 4.4.0 の macOS 公式版の GDAL には muparser が入っておらず（pixi 側にはある）、`gdal raster calc` の既定の式（muparser）で作った `.gdalg.json` は QGIS で開けません。このリポジトリでは組み込み関数の `norm_diff` を使って避けています。
+
+## 結果
+
+計測結果をまとめたレポートは [`results/report.html`](results/report.html) です（1 ファイルで完結。ダウンロードしてブラウザで開いてください）。
 
 ## 再現手順
-
-（計測が終わってから埋めます）
 
 ```bash
 pixi install
 pixi run versions
+pixi run python scripts/search_stac.py          # 対象 9 日のシーンを選ぶ → results/scenes.csv
+pixi run bash scripts/ndvi_pipeline.sh          # NDVI → 森林で集計 → results/ndvi_forest_new.parquet
+pixi run bash scripts/measure_all.sh            # 9 日 × 3 回の通信量（約 2.8GB を転送）
 ```
+
+`ndvi_pipeline.sh` には森林ポリゴンが必要です。国土数値情報の森林地域データ（東京都、平成 27 年）から島しょ部を除き、EPSG:32654 に変換した GeoJSON を使いました。リポジトリには含めていません。
+別のポリゴンを使うときは、パスを第 1 引数に、CRS を環境変数 `FOREST_CRS` に渡します。
+
+2023 年版との比較（`old_method.py --source jp2` など）には、2023 年にダウンロードした SAFE.zip も必要です。ほかのスクリプトは [`scripts/README.md`](scripts/README.md) にまとめています。
 
 ## 記事の原稿
 

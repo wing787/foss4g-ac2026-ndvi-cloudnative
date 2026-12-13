@@ -1,0 +1,3 @@
+route,rows,matched,maxdiff_mean,maxdiff_min,maxdiff_max,maxdiff_count,maxdiff_area_m2
+GeoPandas 1.2.1 read_parquet(URL),9,9,0.0,0.0,0.0,0.0,1.5854835510253906e-05
+QGIS as_geopandas(),9,9,0.0,0.0,0.0,0.0,1.5854835510253906e-05

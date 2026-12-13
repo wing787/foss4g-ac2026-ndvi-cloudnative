@@ -1,0 +1,21 @@
+file,bytes,reader,result
+gdal_geotypes_NO.parquet,6621914,GDAL 3.13.3,ok
+gdal_geotypes_NO.parquet,6621914,GeoPandas 1.2.1 (pixi),ok
+gdal_geotypes_ONLY.parquet,6615729,GDAL 3.13.3,ok
+gdal_geotypes_ONLY.parquet,6615729,GeoPandas 1.2.1 (pixi),error: ValueError: Missing geo metadata in Parquet/Feather file.
+gdal_geotypes_YES.parquet,6627255,GDAL 3.13.3,ok
+gdal_geotypes_YES.parquet,6627255,GeoPandas 1.2.1 (pixi),ok
+geopandas_1.1.0.parquet,6625053,GDAL 3.13.3,ok
+geopandas_1.1.0.parquet,6625053,GeoPandas 1.2.1 (pixi),ok
+geopandas_2.0.0.parquet,6627589,GDAL 3.13.3,ok
+geopandas_2.0.0.parquet,6627589,GeoPandas 1.2.1 (pixi),ok
+gdal_geotypes_NO.parquet,6621914,QGIS 4.4.0,ok
+gdal_geotypes_NO.parquet,6621914,GeoPandas 1.2.0 (qgis),ok
+gdal_geotypes_ONLY.parquet,6615729,QGIS 4.4.0,ok
+gdal_geotypes_ONLY.parquet,6615729,GeoPandas 1.2.0 (qgis),error: ValueError: Missing geo metadata in Parquet/Feather file.
+gdal_geotypes_YES.parquet,6627255,QGIS 4.4.0,ok
+gdal_geotypes_YES.parquet,6627255,GeoPandas 1.2.0 (qgis),ok
+geopandas_1.1.0.parquet,6625053,QGIS 4.4.0,ok
+geopandas_1.1.0.parquet,6625053,GeoPandas 1.2.0 (qgis),ok
+geopandas_2.0.0.parquet,6627589,QGIS 4.4.0,ok
+geopandas_2.0.0.parquet,6627589,GeoPandas 1.2.0 (qgis),ok

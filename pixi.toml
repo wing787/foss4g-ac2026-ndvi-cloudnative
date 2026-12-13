@@ -14,6 +14,9 @@ pyarrow = ">=21"                   # GeoParquet ネイティブ型の読み書�
 pystac-client = "*"                # Earth Search の STAC API 検索
 matplotlib = "*"                   # 図（GeoPandas のプロット刷新は使わない方針）
 pydantic = ">=2"
+libgdal-jp2openjpeg = "*"          # 2023 年の SAFE.zip の jp2 を読む（旧版の検算）
+fsspec = "*"                       # geopandas.read_parquet(URL) に必要
+aiohttp = "*"                      # fsspec の http(s) に必要
 
 [feature.dev.dependencies]
 ruff = "*"
