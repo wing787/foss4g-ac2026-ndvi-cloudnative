@@ -5,6 +5,8 @@
 - new_*: ndvi_pipeline.sh の zonal-stats（GeoParquet）
 - cogemu_mean_diff: COG に +1000 を戻して再現した旧版 mean と jp2 の旧版 mean の差（再現方法の検算）
 - py_vs_gdal_mean_diff: 同じ画素を Python で計算した新版 mean と GDAL zonal-stats の差
+- new_mean_excl_dn1: B04 か B08 の DN が 1 の画素を除いた新版 mean（反射率 0 以下が 1 に丸められた影響を見る）
+- dn1_pixels: 除いた画素数
 また、2023 年にダウンロードした SAFE.zip のサイズを results/old_download_sizes.csv に書く。
 """
 
@@ -18,17 +20,18 @@ def build(new: pd.DataFrame, old_jp2: pd.DataFrame, old_cog: pd.DataFrame) -> pd
     """純粋な結合と差分。列名は上のとおり。"""
     n = new.rename(columns={k: f"new_{k}" for k in ("mean", "min", "max", "count")})
     o = old_jp2[["date", "old_mean", "old_max", "old_min", "old_count"]]
-    c = old_cog[["date", "old_mean", "new_mean"]].rename(
+    c = old_cog[["date", "old_mean", "new_mean", "new_mean_excl_dn1", "dn1_pixels"]].rename(
         columns={"old_mean": "cogemu_old_mean", "new_mean": "py_new_mean"})
     m = n.merge(o, on="date").merge(c, on="date").sort_values("date")
     m["mean_diff_new_minus_old"] = m["new_mean"] - m["old_mean"]
-    m["rank_old"] = m["old_mean"].rank(ascending=False).astype(int)
-    m["rank_new"] = m["new_mean"].rank(ascending=False).astype(int)
+    # 同じ値の日は同順位（上の順位）にそろえる
+    m["rank_old"] = m["old_mean"].rank(ascending=False, method="min").astype(int)
+    m["rank_new"] = m["new_mean"].rank(ascending=False, method="min").astype(int)
     m["cogemu_mean_diff"] = m["cogemu_old_mean"] - m["old_mean"]
     m["py_vs_gdal_mean_diff"] = m["py_new_mean"] - m["new_mean"]
     cols = ["date", "old_mean", "new_mean", "mean_diff_new_minus_old", "rank_old", "rank_new",
             "old_min", "new_min", "old_max", "new_max", "old_count", "new_count",
-            "cogemu_mean_diff", "py_vs_gdal_mean_diff"]
+            "cogemu_mean_diff", "py_vs_gdal_mean_diff", "new_mean_excl_dn1", "dn1_pixels"]
     return m[cols].reset_index(drop=True)
 
 

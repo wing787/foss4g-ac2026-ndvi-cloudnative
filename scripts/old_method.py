@@ -18,7 +18,14 @@ from pathlib import Path
 
 import numpy as np
 from config import SETTINGS
-from ndvi_logic import emulate_raw_dn, ndvi, ndvi_2023, stats, stats_2023
+from ndvi_logic import (
+    emulate_raw_dn,
+    exclude_clamped,
+    ndvi,
+    ndvi_2023,
+    stats,
+    stats_2023,
+)
 from osgeo import gdal
 
 gdal.UseExceptions()
@@ -91,9 +98,12 @@ def main() -> None:
                "mask_pixels": int(mask.sum()),
                "old_mean": old.mean, "old_max": old.max, "old_min": old.min, "old_count": old.count}
         if a.source == "cog":
-            new = stats(np.where(mask, ndvi(red, nir), np.nan))
+            values = np.where(mask, ndvi(red, nir), np.nan)
+            new = stats(values)
+            excl = stats(exclude_clamped(values, red, nir))
             row.update({"new_mean": new.mean, "new_max": new.max, "new_min": new.min,
-                        "new_count": new.count})
+                        "new_count": new.count,
+                        "new_mean_excl_dn1": excl.mean, "dn1_pixels": new.count - excl.count})
         rows.append(row)
         print(row)
 

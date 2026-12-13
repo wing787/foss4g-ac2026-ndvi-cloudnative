@@ -8,10 +8,11 @@ cd "$(dirname "$0")/.."
 
 DIR=data/one_pipeline
 CSV=results/network_one_pipeline.csv
-mkdir -p "$DIR"
+TMP=data/tmp/one_pipeline.csv
+mkdir -p "$DIR" data/tmp
 export GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_NUM_THREADS=ALL_CPUS
 
-echo "date,head,get,bytes" > "$CSV"
+echo "date,head,get,bytes" > "$TMP"
 while IFS=, read -r d _ _ _ _ _ red nir; do
   CPL_VSIL_SHOW_NETWORK_STATS=YES gdal pipeline \
     calc -i "N=/vsicurl/$nir" -i "R=/vsicurl/$red" \
@@ -22,13 +23,15 @@ while IFS=, read -r d _ _ _ _ _ red nir; do
     ! simplify --tolerance 10 \
     ! set-geom-type --geometry-type MULTIPOLYGON \
     ! write --overwrite --lco COMPRESSION=ZSTD "$DIR/$d.parquet" > "$DIR/$d.log" 2>&1 < /dev/null
-  python - "$d" "$DIR/$d.log" >> "$CSV" <<'PY'
-import json, sys
-text = open(sys.argv[2]).read()
-m = json.JSONDecoder().raw_decode(text[text.index("{"):])[0]["methods"]
-print(sys.argv[1], m["HEAD"]["count"], m["GET"]["count"], m["GET"]["downloaded_bytes"], sep=",")
+  PYTHONPATH=scripts python - "$d" "$DIR/$d.log" >> "$TMP" <<'PY'
+import sys
+from pathlib import Path
+from netstats import parse
+s = parse(Path(sys.argv[2]).read_text())
+print(sys.argv[1], s.head, s.get, s.bytes, sep=",")
 PY
 done < <(tail -n +2 results/scenes.csv)
+mv "$TMP" "$CSV"
 
 gdal vector concat -q --overwrite --mode single \
   --source-layer-field-name date --source-layer-field-content '{LAYER_NAME}' \

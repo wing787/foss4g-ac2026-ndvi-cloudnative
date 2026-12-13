@@ -47,6 +47,15 @@ def ndvi(red: npt.ArrayLike, nir: npt.ArrayLike, nodata: float = 0) -> FloatArra
         return np.where(valid, (n - r) / (n + r), np.nan)
 
 
+def exclude_clamped(values: npt.ArrayLike, red: npt.ArrayLike, nir: npt.ArrayLike, clamped: int = 1) -> FloatArray:
+    """どちらかのバンドの DN が clamped の画素を NaN にする。
+
+    Earth Search は反射率 0 以下の画素を 1 に丸める。元から 1 の画素（反射率 0.0001）とは区別できないので一緒に除く。
+    """
+    hit = (np.asarray(red) == clamped) | (np.asarray(nir) == clamped)
+    return np.where(hit, np.nan, np.asarray(values, dtype=float))
+
+
 @dataclass(frozen=True)
 class Stats:
     mean: float

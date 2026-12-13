@@ -1,10 +1,12 @@
-"""GDAL のコマンドを、通信統計を有効にして繰り返し実行し、results/network.csv に追記する。
+"""GDAL のコマンドを、通信統計を有効にして繰り返し実行し、--out の CSV に追記する。
 
 使い方:
   pixi run python scripts/measure_network.py --label ndvi_20230726 --repeat 3 \
       --config GDAL_HTTP_MULTIRANGE=SERIAL -- gdal raster pipeline ...
 
 既定で GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR を入れる（--no-default-config で外す）。
+コミット済みの結果に混ざらないよう、--out の既定は Git 管理外の data/tmp/network.csv。
+results/ の CSV は measure_all.sh / measure_settings.sh が全部の計測を終えてから置き換える。
 プロセスを毎回起動し直すので、GDAL の VSI キャッシュは回をまたいで効かない。
 """
 
@@ -44,7 +46,7 @@ def main() -> None:
     ap.add_argument("--repeat", type=int, default=3)
     ap.add_argument("--config", action="append", default=[], help="KEY=VALUE（環境変数で渡す）")
     ap.add_argument("--no-default-config", action="store_true")
-    ap.add_argument("--out", default=str(SETTINGS.results_dir / "network.csv"))
+    ap.add_argument("--out", default=str(SETTINGS.data_dir / "tmp" / "network.csv"))
     ap.add_argument("cmd", nargs=argparse.REMAINDER)
     a = ap.parse_args()
     cmd = a.cmd[1:] if a.cmd[:1] == ["--"] else a.cmd
@@ -61,6 +63,7 @@ def main() -> None:
         rows.append(r)
         print(f"[{a.label}] run {i}: {r}")
 
+    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     new_file = not os.path.exists(a.out)
     with open(a.out, "a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")

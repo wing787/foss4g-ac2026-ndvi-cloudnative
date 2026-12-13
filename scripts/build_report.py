@@ -64,8 +64,14 @@ def ndvi_chart(df: pd.DataFrame) -> str:
            f'<script>const PTS={json.dumps(pts_js)};</script>'
 
 
+def span(s: pd.Series, spec: str = ".0f") -> str:
+    """くり返し計測した値。表示の桁で全部同じなら 1 つ、違えば「最小〜最大」。"""
+    lo, hi = format(s.min(), spec), format(s.max(), spec)
+    return lo if lo == hi else f"{lo}〜{hi}"
+
+
 def bars(rows: Sequence[tuple[str, float, str, str]]) -> str:
-    """横棒。(ラベル, 値, 表示, css クラス)。長さは最大値を 100% とする。"""
+    """横棒。(ラベル, 値, 表示, css クラス)。最大値の棒を幅の 80% にする（残りは数値の表示用）。"""
     top = max(r[1] for r in rows)
     return '<div class="bars">' + "".join(
         f'<div class="bl">{html.escape(n)}</div><div class="bt"><span class="bar {c}" '
@@ -86,20 +92,24 @@ def build() -> str:
     dn = pd.read_csv(R / "cog_vs_jp2.csv")
     stac = json.loads((R / "stac_search_stats.json").read_text())
 
-    day = net.groupby("label").agg(get=("get", "first"), head=("head", "first"),
-                                   bytes=("bytes", "first"), t=("elapsed_s", "median"))
+    day = net.groupby("label").agg(get=("get", "median"), head=("head", "median"),
+                                   bytes=("bytes", "median"), t=("elapsed_s", "median"))
     old_total, new_total = sizes["bytes"].sum(), day["bytes"].sum()
     diff = cmp_["mean_diff_new_minus_old"]
     img = base64.b64encode((R / "img/qgis_ndvi_forest.jpg").read_bytes()).decode()
 
     t_ndvi = table(
         ["日付", "2023年版", "今回の版", "差", "順位（2023年版）", "順位（今回）"],
-        [[r.date, f"{r.old_mean:.3f}", f"{r.new_mean:.3f}", f"+{r.mean_diff_new_minus_old:.3f}",
+        [[r.date, f"{r.old_mean:.3f}", f"{r.new_mean:.3f}", f"{r.mean_diff_new_minus_old:+.3f}",
           r.rank_old, r.rank_new] for r in cmp_.itertuples()])
     t_minmax = table(
         ["日付", "最小（2023年版）", "最小（今回）", "最大（2023年版）", "最大（今回）", "有効画素（2023年版）", "有効画素（今回）"],
         [[r.date, f"{r.old_min:.3f}", f"{r.new_min:.3f}", f"{r.old_max:.3f}", f"{r.new_max:.3f}",
           f"{r.old_count:,}", f"{r.new_count:,}"] for r in cmp_.itertuples()])
+    t_dn1 = table(
+        ["日付", "平均NDVI（全画素）", "平均NDVI（DN=1を除く）", "差", "除いた画素", "森林に占める割合"],
+        [[r.date, f"{r.new_mean:.4f}", f"{r.new_mean_excl_dn1:.4f}", f"{r.new_mean_excl_dn1 - r.new_mean:+z.4f}",
+          f"{r.dn1_pixels:,}", f"{r.dn1_pixels / r.new_count * 100:.2f}%"] for r in cmp_.itertuples()])
     t_dn = table(
         ["日付", "バンド", "DN 1001以上", "うち「jp2−1000」と不一致", "DN 1〜1000", "COGでの値", "DN 0（nodata）"],
         [[r.date, r.band, f"{r.bright:,}", r.bright_mismatch, f"{r.dark:,}",
@@ -110,7 +120,7 @@ def build() -> str:
                   for n, b in zip(sizes["file"], sizes["bytes"], strict=True)}
     t_net = table(
         ["日付", "2023年のzip（MB）", "今回（MB）", "GET", "HEAD", "時間の中央値（秒）"],
-        [[d, f"{zip_by_day[d] / MB:,.0f}", f"{r.bytes / MB:.1f}", r.get, r.head, f"{r.t:.1f}"]
+        [[d, f"{zip_by_day[d] / MB:,.0f}", f"{r.bytes / MB:.1f}", f"{r.get:g}", f"{r.head:g}", f"{r.t:.1f}"]
          for d, r in ((str(i)[6:16], r) for i, r in zip(day.index, day.itertuples(), strict=True))])
 
     names = {
@@ -127,9 +137,8 @@ def build() -> str:
     def setting_rows(df: pd.DataFrame) -> list[list[object]]:
         rows: list[list[object]] = []
         for label, g in df.groupby("label", sort=False):
-            assert g["get"].nunique() == 1 and g["bytes"].nunique() == 1
             e = g["elapsed_s"]
-            rows.append([names[str(label)], g["head"].iloc[0], g["get"].iloc[0], f"{g['bytes'].iloc[0] / MB:.1f}",
+            rows.append([names[str(label)], span(g["head"]), span(g["get"]), span(g["bytes"] / MB, ".1f"),
                          f"{e.median():.0f}（{e.min():.0f}〜{e.max():.0f}）"])
         return rows
 
@@ -167,7 +176,8 @@ def build() -> str:
 
     worst = dn.loc[dn["dark"].idxmax()]
     v = {
-        "chart": ndvi_chart(cmp_), "t_ndvi": t_ndvi, "t_minmax": t_minmax, "t_dn": t_dn, "t_net": t_net,
+        "chart": ndvi_chart(cmp_), "t_ndvi": t_ndvi, "t_minmax": t_minmax, "t_dn": t_dn, "t_dn1": t_dn1,
+        "dn1_max": f"{(cmp_['new_mean_excl_dn1'] - cmp_['new_mean']).abs().max():.4f}", "t_net": t_net,
         "dmin": f"{diff.min():.2f}", "dmax": f"{diff.max():.2f}",
         "old_gb": f"{old_total / GB:.2f}", "new_gb": f"{new_total / GB:.2f}", "ratio": f"{old_total / new_total:.1f}",
         "new_mb": f"{day['bytes'].mean() / MB:.0f}",

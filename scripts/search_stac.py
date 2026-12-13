@@ -23,7 +23,7 @@ def main() -> None:
     log: list[dict[str, object]] = []
 
     def hook(resp: requests.Response, *args: object, **kwargs: object) -> None:
-        # 受信バイトはデコード後の本文ではなく、ヘッダの Content-Length があればそれを優先する
+        # body_bytes は展開後の本文、content_length は転送時のサイズ（gzip なら圧縮後）。合計には前者を使う
         raw = resp.headers.get("Content-Length")
         log.append(
             {

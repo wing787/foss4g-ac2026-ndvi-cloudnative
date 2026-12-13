@@ -6,7 +6,14 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from ndvi_logic import emulate_raw_dn, ndvi, ndvi_2023, stats, stats_2023
+from ndvi_logic import (
+    emulate_raw_dn,
+    exclude_clamped,
+    ndvi,
+    ndvi_2023,
+    stats,
+    stats_2023,
+)
 
 
 def test_ndvi_2023_fills_zero_for_nodata() -> None:
@@ -54,3 +61,10 @@ def test_stats_ignores_nan() -> None:
     assert s.mean == pytest.approx(0.2)
     with pytest.raises(ValueError):
         stats(np.array([np.nan]))
+
+
+def test_exclude_clamped_drops_pixels_with_dn1_in_either_band() -> None:
+    red, nir = np.array([1, 500, 500, 2]), np.array([3000, 1, 3000, 3000])
+    out = exclude_clamped(ndvi(red, nir), red, nir)
+    assert np.isnan(out[:2]).all()
+    assert out[2:] == pytest.approx(ndvi(red, nir)[2:])

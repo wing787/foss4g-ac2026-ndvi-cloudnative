@@ -74,6 +74,8 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto;border-radius:6px}
 <p>森林の全画素でjp2とCOGを比べると、DNが1001以上の{{dn_n}}画素（9日×2バンドの延べ数）のうち、「COG＝jp2−1000」に合わない画素は{{dn_bad}}でした。COGに1000を足し戻して2023年版の計算をすると、平均の差は最大でも{{cogemu}}です。</p>
 <details><summary>jp2とCOGのDNの対応</summary>{{t_dn}}</details>
 <p>反射率が0以下の画素（DN 1〜1000）は、COGでは1に丸められています。nodataの0とは区別できますが、元の値は戻せません。最も多いのは{{dark_date}}の{{dark_band}}で、{{dark_n}}画素（森林の{{dark_pct}}%）です。今回の版の最大値が0.999付近、最小値が−0.98付近になる日があるのは、片方のバンドがこの1になった画素の影響と考えられます。</p>
+<p>どちらかのバンドが1の画素を除いて平均を取り直しても、今回の版の平均NDVIの変化は最大で{{dn1_max}}でした。</p>
+<details><summary>DN=1の画素を除いた平均</summary>{{t_dn1}}</details>
 
 <h3>別のツールでも同じ値か</h3>
 {{t_cross}}
