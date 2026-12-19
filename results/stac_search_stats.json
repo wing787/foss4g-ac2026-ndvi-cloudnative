@@ -1,0 +1,34 @@
+{
+  "endpoint": "https://earth-search.aws.element84.com/v1",
+  "items_returned": 77,
+  "items_chosen": 9,
+  "requests": 3,
+  "body_bytes_total": 1651645,
+  "elapsed_s": 1.331,
+  "log": [
+    {
+      "method": "GET",
+      "url": "https://earth-search.aws.element84.com/v1",
+      "status": 200,
+      "body_bytes": 3369,
+      "content_length": 612,
+      "content_encoding": "gzip"
+    },
+    {
+      "method": "POST",
+      "url": "https://earth-search.aws.element84.com/v1/search",
+      "status": 200,
+      "body_bytes": 1648000,
+      "content_length": 59449,
+      "content_encoding": "gzip"
+    },
+    {
+      "method": "POST",
+      "url": "https://earth-search.aws.element84.com/v1/search",
+      "status": 200,
+      "body_bytes": 276,
+      "content_length": 276,
+      "content_encoding": null
+    }
+  ]
+}

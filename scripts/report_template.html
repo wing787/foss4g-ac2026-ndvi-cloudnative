@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NDVI解析の作り直し：検証結果（FOSS4G Advent Calendar 2026）</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--s1:#257de0;--s2:#f47230}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--s1:#338ced;--s2:#e76624}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.8 "Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:1.75rem;line-height:1.4;margin:0 0 8px;text-wrap:balance}
+h2{font-size:1.3rem;margin:56px 0 12px;padding-top:20px;border-top:1px solid var(--grid)}
+h3{font-size:1.02rem;margin:32px 0 8px}
+p{margin:0 0 14px}
+.meta,.note,figcaption{color:var(--ink2);font-size:.88rem}
+a{color:inherit;text-underline-offset:3px}
+code{font:.88em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+ul{padding-left:1.3em;margin:0 0 14px}li{margin:4px 0}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:18px;margin:16px 0}
+.scroll{overflow-x:auto;margin:12px 0 20px}
+table{border-collapse:collapse;width:100%;font-size:.88rem;line-height:1.5}
+th,td{padding:7px 10px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
+td:first-child{min-width:7.2em}
+th{color:var(--ink2);font-weight:600}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}th.n{white-space:normal}
+details{margin:12px 0 20px}summary{cursor:pointer}
+.chart{position:relative}svg{display:block;width:100%;height:auto;overflow:visible}
+.grid{stroke:var(--grid);stroke-width:1}.cross{stroke:var(--ink2);stroke-width:1}
+.tick{fill:var(--ink2);font-size:12px}.name{fill:var(--ink);font-size:13px}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line.s1{stroke:var(--s1)}.line.s2{stroke:var(--s2)}
+.dot{stroke:var(--surface);stroke-width:2}.dot.s1{fill:var(--s1)}.dot.s2{fill:var(--s2)}
+#tip{position:absolute;top:0;background:var(--surface);border:1px solid var(--grid);border-radius:6px;padding:6px 10px;font-size:.82rem;line-height:1.6;pointer-events:none;white-space:nowrap}
+#tip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:center;font-size:.9rem}
+.bt{display:flex;align-items:center;gap:8px}.bar{display:block;height:20px;border-radius:0 4px 4px 0}
+.bar.s1{background:var(--s1)}.bar.s2{background:var(--s2)}.bv{white-space:nowrap}
+figure{margin:16px 0}img{display:block;width:100%;height:auto;border-radius:6px}
+@media(max-width:560px){.bars{grid-template-columns:1fr;gap:4px}.bt{margin-bottom:10px}.name{font-size:20px}.tick{font-size:19px}}
+</style>
+</head>
+<body><main>
+<h1>2023年のNDVI解析をSTACとCOGで作り直した検証結果</h1>
+<p class="meta">FOSS4G Advent Calendar 2026（12/23）の記事用。計測日は2026-12-11と12-13。数値はすべて <code>results/</code> の計測ファイルから埋め込んでいます。</p>
+
+<div class="card">
+<ul>
+<li><b>平均NDVIは一致しませんでした。</b>今回の版は9日とも{{dmin}}〜{{dmax}}高くなります。2023年版が反射率のオフセットを補正していなかったためです。</li>
+<li><b>転送量は約{{ratio}}分の1になりました。</b>9日分で{{old_gb}} GBが{{new_gb}} GBに減りました。</li>
+<li><b>GDAL・QGIS・GeoPandasで読んだ集計値は一致しました。</b></li>
+<li><b>GDALの設定で明確に効いたのは <code>GDAL_NUM_THREADS=ALL_CPUS</code> でした。</b>GETが32回から6回に減ります。</li>
+</ul>
+</div>
+
+<h2>検証の条件</h2>
+<ul>
+<li><b>対象</b>：東京都の森林（島しょ部を除く、約53,327 ha、10 m画素で5,332,686画素）。2023年の記事と同じ9日、Sentinel-2 L2Aの54SUEタイル。</li>
+<li><b>2023年版</b>：当時ダウンロードしたSAFE.zipのjp2に、当時と同じ計算をPythonで当て直した値です。記事とノートブックには月別の数値が残っていなかったため、再計算しました。</li>
+<li><b>今回の版</b>：Earth SearchのCOGを <code>/vsicurl/</code> で読み、<code>gdal raster calc</code> と <code>gdal raster zonal-stats</code> で集計した値です。</li>
+<li><b>環境</b>：macOS 27.2.1（Apple Silicon）、GDAL 3.13.3、GeoPandas 1.2.1、QGIS 4.4.0（同梱GDAL 3.13.3、GeoPandas 1.2.0）。</li>
+</ul>
+
+<h2>検証1：結果は一致するか</h2>
+<h3>森林の平均NDVI（2023年、9日）</h3>
+<div class="card">{{chart}}</div>
+{{t_ndvi}}
+<p>差の大きさが日によって違うので、日付どうしの順位も変わります。10/24は4位から2位に上がり、最も低い日は1/02から3/08に変わりました。</p>
+<details><summary>最小・最大・有効画素数</summary>{{t_minmax}}</details>
+
+<h3>差の原因はオフセット</h3>
+<p>処理ベースライン04.00以降のL2Aは、DNに1000が足されています。2023年版はこれを引かずにNDVIを計算していました。足された値は分母だけに残るので、NDVIは0に近づきます。Earth SearchのCOGは補正済みです。</p>
+<p>森林の全画素でjp2とCOGを比べると、DNが1001以上の{{dn_n}}画素（9日×2バンドの延べ数）のうち、「COG＝jp2−1000」に合わない画素は{{dn_bad}}でした。COGに1000を足し戻して2023年版の計算をすると、平均の差は最大でも{{cogemu}}です。</p>
+<details><summary>jp2とCOGのDNの対応</summary>{{t_dn}}</details>
+<p>反射率が0以下の画素（DN 1〜1000）は、COGでは1に丸められています。nodataの0とは区別できますが、元の値は戻せません。最も多いのは{{dark_date}}の{{dark_band}}で、{{dark_n}}画素（森林の{{dark_pct}}%）です。今回の版の最大値が0.999付近、最小値が−0.98付近になる日があるのは、片方のバンドがこの1になった画素の影響と考えられます。</p>
+<p>どちらかのバンドが1の画素を除いて平均を取り直しても、今回の版の平均NDVIの変化は最大で{{dn1_max}}でした。</p>
+<details><summary>DN=1の画素を除いた平均</summary>{{t_dn1}}</details>
+
+<h3>別のツールでも同じ値か</h3>
+{{t_cross}}
+<p>集計結果のGeoParquetを3つの経路で読んだ比較です。集計の計算そのものも、Pythonで別に計算した平均との差が最大{{pydiff}}で、画素数は同じでした。URL読み込みはローカルのHTTPサーバーで試しました。</p>
+
+<h2>検証2：通信で何が起きているか</h2>
+<h3>9日分の転送量</h3>
+<div class="card">{{bars}}</div>
+{{t_net}}
+<p>今回の版は1日あたり約{{new_mb}} MBです。各日3回ずつ計測し、GETの回数と転送量は3回とも同じでした。2023年のzipには、使わなかったバンドやタイル全域も含まれます。今回の転送量に、下のSTAC検索は含めていません。</p>
+<p><b>シーンを選ぶ段階：</b>Earth Searchで2023年の1年分を検索すると{{stac_items}}件が返り、HTTPリクエストは{{stac_req}}回、展開後の本文は{{stac_mb}} MBでした。</p>
+
+<h3>GDALの設定（7/26の1日分、各3回）</h3>
+{{t_sett}}
+<p>差が大きかったスレッド設定だけ、基準と交互に4回ずつ測り直しました。集計値は基準と同じです。</p>
+{{t_pair}}
+<p class="note">時間は回線の状態で大きく変わりました。基準の設定で7/26を処理した時間は、12/11が中央値13秒、12/13が53〜140秒です。設定の効果は、時間ではなくGETの回数と転送量で判断しています。</p>
+
+<h3>COGの圧縮とPREDICTOR</h3>
+<p>Earth SearchのB04とB08は、DEFLATE＋PREDICTOR=2、1024×1024のブロック、overview 4段でした。7/26の多摩の範囲（4698×4523画素）を切り出し、圧縮方式を変えてCOGを作り直した容量が次の表です。</p>
+{{t_pred}}
+<p>PREDICTORで減った容量は{{cut_min}}〜{{cut_max}}%でした。合成データで測った「付けないと5〜7倍損する」は、この実データには当てはまりません。</p>
+
+<h2>QGISで表示したときの通信</h2>
+<p>QGISのSTAC機能でEarth Searchのシーンを読むと、アセットのURIは <code>/vsicurl/https://…</code> になりました。ダウンロードは挟みません。1200×800画素で順に描画したときの転送量（MB）と、カッコ内にGETの回数を示します。</p>
+{{t_qgis}}
+<p>B04を開いて5 km四方まで拡大しても、合計{{q_b04}} MBでした。広い範囲の表示ではoverviewが使われ、一度読んだ範囲は再取得されません。NDVIの <code>.gdalg.json</code> は、開くときだけで{{q_open}} MBを読みます。合計は{{q_gdalg}} MBです。</p>
+<figure><img src="data:image/jpeg;base64,{{img}}" alt="QGISで描画した多摩地域のNDVI。西側の山地が明るく、市街地と水面が暗い"><figcaption>QGIS 4.4.0で <code>.gdalg.json</code> を描画したNDVI（2023-07-26、明るいほど高い）。Contains modified Copernicus Sentinel data 2023.</figcaption></figure>
+<p><b>QGISで開けない式がありました。</b>macOS公式版のQGIS 4.4.0が同梱するGDALには、式の計算に使うmuparserが入っていません。そのため <code>gdal raster calc</code> の既定の書き方で作った <code>.gdalg.json</code> は開けません。組み込み関数の <code>norm_diff</code> に書き換えると開けて、9日分の集計値も変わりませんでした。</p>
+
+<h2>GeoParquetを読めるツール</h2>
+{{t_pq}}
+<p>森林ポリゴン207件で、件数・CRS・総面積が元データと一致したものを「読めた」としています。<code>ONLY</code> はgeoメタデータを書かないため、GeoPandasは「Missing geo metadata」で止まります。</p>
+
+<h2>この結果で言えないこと</h2>
+<ul>
+<li>QGISの計測は、画面を出さないPyQGISで行いました。GUIの操作では確かめていません。計測は各1回です。</li>
+<li>QGISの書き出しダイアログからのCOG作成は試していません。PREDICTORの比較はGDALのCLIによるものです。</li>
+<li>雲のマスクはしていません。2023年版と条件をそろえるためです。平均には雲や影の画素も入っています。</li>
+<li>2023年版の値は当時の出力そのものではなく、当時の入力と手順による再計算です。</li>
+</ul>
+
+<h2>再現に使うファイル</h2>
+<p>計測値は <code>results/</code>、スクリプトと各ファイルの対応は <code>scripts/README.md</code> にあります。このページは <code>pixi run python scripts/build_report.py</code> で作り直せます。</p>
+<p class="note">データの出典：Copernicus Sentinel data 2023（Earth Search / AWS公開バケットとCopernicus Data Spaceから取得、加工あり）。「国土数値情報（森林地域データ 東京都 平成27年）」（国土交通省）を加工して作成。</p>
+</main>
+<script>
+(()=>{const s=document.getElementById('ndvi'),t=document.getElementById('tip'),c=document.getElementById('cross');
+const hide=()=>{t.hidden=true;c.setAttribute('visibility','hidden')};
+s.addEventListener('pointermove',e=>{const r=s.getBoundingClientRect(),k=760/r.width,x=(e.clientX-r.left)*k;
+const p=PTS.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);
+c.setAttribute('x1',p.x);c.setAttribute('x2',p.x);c.setAttribute('visibility','visible');
+t.innerHTML=`${p.date}<br><i style="background:var(--s1)"></i>今回の版 ${p.n}<br><i style="background:var(--s2)"></i>2023年版 ${p.o}`;
+t.hidden=false;const l=p.x/k;t.style.left=(l+t.offsetWidth+16>r.width?l-t.offsetWidth-10:l+10)+'px';t.style.top=(r.height*.42)+'px'});
+s.addEventListener('pointerleave',hide)})();
+</script>
+</body></html>
